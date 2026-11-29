@@ -10,21 +10,22 @@ import javax.crypto.Mac
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-/** Synthetic page/data using the protocol observed on the student page on 2026-11-13. */
 internal object ComciganFixtures {
     val mapper = ObjectMapper()
     private val key = ByteArray(32) { 0x11 }
     private val textKey = byteArrayOf(65, 66, 67)
+    const val MARKER = "7311"
     val script = """
         window.__HourRequestToken='test-token';
-        function QAjaxSchool(sc) {return {url:'./900886?'+encodeURIComponent(btoa('83845l'+encodeURIComponent(sc)+'_enc5'))};}
-        sc_data('83044_',sc,1,'0');
-        원자료=Q자료(자료.자료188[학년][반][요일][교시]);
-        일일자료=Q자료(자료.자료156[학년][반][요일][교시]);
-        성명=Q성명(자료.자료117[th]);과목명=Q과목명(자료.자료136[sb]);
-        일자설정하기(H시간표.자료116,r2);요일출력하기(QnmsbChange(자료.자료108));
-        var r=Math.floor(학교명단[i][0]/6347)+2;
-        var 키=String.fromCharCode(65,66,67);
+        function P3Ds(sc, success) {var s7='83845l'+encodeURIComponent(sc);return $.ajax({url:'./900886', method:Qa, data:encodeURIComponent(btoa(s7+'_$MARKER'))});}
+        function g1A5(sc, sc2, da1, r, success) {var s7=sc+sc2,s8=s7+'_'+da1;return $.ajax({url:'./900886', method:Qa, data:btoa(s8+'_'+r+'_$MARKER')});}
+        KM9Y('83044_',sc,1,'0');
+        mGk3=Z1Jv(자료.NNO188[학년][반][요일][교시]);Gj9x=Z1Jv(자료.BVX156[학년][반][요일][교시]);
+        var ma=baSplit(Gj9x,mGk3,자료.변경알림);
+        성명=V8Wo(자료.OJE117[th]);과목명=Dm0z(자료.QIX136[sb]);
+        $('#nal').empty().append(일자설정하기(S6jK.IAB116,r2));p+=요일출력하기(b1yv(자료.UWJ108));
+        var k=6347;var r=Math.floor(data[i][0]/k)+2;
+        function b1yv(data) {var a1=String.fromCharCode(65,66,67);var a2=atob(data);}
         var key=(function(a){return a[2]+a[1]+a[3]+a[0];})(['1111111111111111','1111111111111111','1111111111111111','1111111111111111']);
     """.trimIndent()
     val html get() = "<html><script>${pack(pack(script))}</script></html>"
@@ -44,7 +45,7 @@ internal object ComciganFixtures {
         val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(iv))
         val encrypted = cipher.doFinal(mapper.writeValueAsBytes(value))
-        val prefix = "enc5:${Base64.getEncoder().encodeToString(iv)}:${Base64.getEncoder().encodeToString(encrypted)}"
+        val prefix = "$MARKER:${Base64.getEncoder().encodeToString(iv)}:${Base64.getEncoder().encodeToString(encrypted)}"
         val mac = Mac.getInstance("HmacSHA256")
         mac.init(SecretKeySpec(MessageDigest.getInstance("SHA-256").digest(key), "HmacSHA256"))
         return "$prefix:${Base64.getEncoder().encodeToString(mac.doFinal(prefix.toByteArray()))}\u0000"
@@ -67,9 +68,9 @@ internal object ComciganFixtures {
         val subjects = MutableList(121) { "" }.apply { this[120] = text("웹프") }
         val teachers = MutableList(124) { "" }.apply { this[123] = text("김경*") }
         return mapper.valueToTree(mapOf(
-            "자료156" to daily, "자료188" to original, "자료136" to subjects, "자료117" to teachers,
-            "자료108" to text(start), "분리" to 1000, "변경알림" to 1,
-            "자료116" to listOf(listOf(1, text("26-11-09 ~ 26-11-14")), listOf(2, text("26-11-16 ~ 26-11-21"))),
+            "BVX156" to daily, "NNO188" to original, "QIX136" to subjects, "OJE117" to teachers,
+            "UWJ108" to text(start), "분리" to 1000, "변경알림" to 1,
+            "IAB116" to listOf(listOf(1, text("26-11-09 ~ 26-11-14")), listOf(2, text("26-11-16 ~ 26-11-21"))),
         ))
     }
 }

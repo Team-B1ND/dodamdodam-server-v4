@@ -18,7 +18,7 @@ class ComciganClientTest {
 
     @Test
     fun `컴시간 요청 파라미터에 주차와 암호화 버전을 포함한다`() {
-        assertEquals("83044_20999_0_2_enc5", buildTimetableParameter("83044_", 20999, 2))
+        assertEquals("83044_20999_0_2_7311", buildTimetableParameter("83044_", 20999, 2, ComciganFixtures.MARKER))
     }
 
     @Test
@@ -70,7 +70,7 @@ class ComciganClientTest {
             val rows = client.fetchWeeklyTimeTables(monday.plusWeeks(1))
             assertTrue(rows.isNotEmpty())
             assertTrue(rows.all { it.date == monday.plusWeeks(1) })
-            assertEquals(listOf("83845l%EB%8C%80%EA%B5%AC%EC%86%8C%ED%94%84%ED%8A%B8%EC%9B%A8%EC%96%B4%EA%B3%A0%EB%93%B1%ED%95%99%EA%B5%90_enc5", "83044_20999_0_1_enc5", "83044_20999_0_2_enc5"), parameters)
+            assertEquals(listOf("83845l%EB%8C%80%EA%B5%AC%EC%86%8C%ED%94%84%ED%8A%B8%EC%9B%A8%EC%96%B4%EA%B3%A0%EB%93%B1%ED%95%99%EA%B5%90_7311", "83044_20999_0_1_7311", "83044_20999_0_2_7311"), parameters)
         }
     }
 
@@ -116,12 +116,18 @@ class ComciganClientTest {
             exchange.responseBody.use { it.write(body) }
         }
         server.createContext("/900886") { exchange ->
-            val parameter = String(Base64.getDecoder().decode(URLDecoder.decode(exchange.requestURI.rawQuery, Charsets.UTF_8)))
+            if (exchange.requestMethod != "POST") {
+                exchange.sendResponseHeaders(405, -1)
+                exchange.close()
+                return@createContext
+            }
+            val raw = String(exchange.requestBody.readAllBytes(), Charsets.UTF_8)
+            val parameter = String(Base64.getDecoder().decode(URLDecoder.decode(raw.replace("+", "%2B"), Charsets.UTF_8)))
             parameters.add(parameter)
             val denied = exchange.requestHeaders.getFirst("X-Hour-Token") != "test-token" || (expiredOnce && parameters.size == 1)
             val body = if (denied) "HOUR_TOKEN_REQUIRED" else ComciganFixtures.response(
                 if (parameter.startsWith("83845l")) ComciganFixtures.schools()
-                else ComciganFixtures.timetable(if (parameter.endsWith("_2_enc5") && !wrongWeek) "2026-11-16" else "2026-11-09")
+                else ComciganFixtures.timetable(if (parameter.endsWith("_2_${ComciganFixtures.MARKER}") && !wrongWeek) "2026-11-16" else "2026-11-09")
             )
             val bytes = body.toByteArray()
             exchange.sendResponseHeaders(if (denied) 403 else 200, bytes.size.toLong())
