@@ -1,59 +1,25 @@
 package com.b1nd.dodamdodam.oauth.support
 
-import com.b1nd.dodamdodam.oauth.infrastructure.security.configuration.JwtConfig
-import com.b1nd.dodamdodam.oauth.infrastructure.security.properties.OauthProperties
-import com.nimbusds.jose.JWSAlgorithm
-import com.nimbusds.jose.JWSHeader
-import com.nimbusds.jose.crypto.RSASSASigner
-import com.nimbusds.jose.crypto.RSASSAVerifier
-import com.nimbusds.jose.jwk.RSAKey
-import com.nimbusds.jwt.JWTClaimsSet
-import com.nimbusds.jwt.SignedJWT
 import org.springframework.stereotype.Component
-import java.time.Instant
-import java.util.Date
+import java.security.SecureRandom
+import java.util.Base64
 import java.util.UUID
 
 @Component
-class JwtProvider(private val rsaKey: RSAKey, private val properties: OauthProperties) {
+class JwtProvider {
 
-    private val signer = RSASSASigner(rsaKey)
-    private val verifier = RSASSAVerifier(rsaKey.toRSAPublicKey())
+    private val secureRandom = SecureRandom()
 
-    fun createAccessToken(userPublicId: UUID, clientId: String, scopes: String, roles: List<String>, authAccessToken: String): String {
-        val now = Instant.now()
-        val claims = JWTClaimsSet.Builder()
-            .issuer(properties.issuer)
-            .subject(userPublicId.toString())
-            .audience(clientId)
-            .expirationTime(Date.from(now.plusSeconds(properties.accessTokenExpirySeconds)))
-            .issueTime(Date.from(now))
-            .jwtID(UUID.randomUUID().toString())
-            .claim("scope", scopes)
-            .claim("roles", roles)
-            .claim("aat", authAccessToken)
-            .build()
-
-        val header = JWSHeader.Builder(JWSAlgorithm.RS256)
-            .keyID(JwtConfig.KID)
-            .type(com.nimbusds.jose.JOSEObjectType.JWT)
-            .build()
-
-        return SignedJWT(header, claims).apply { sign(signer) }.serialize()
+    fun createAccessToken(): String {
+        val bytes = ByteArray(ACCESS_TOKEN_BYTES)
+        secureRandom.nextBytes(bytes)
+        return ACCESS_TOKEN_PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
     }
 
     fun createRefreshToken(): String = "drt_${UUID.randomUUID().toString().replace("-", "")}"
 
-    fun verifyAccessToken(token: String): JWTClaimsSet? {
-        return try {
-            val jwt = SignedJWT.parse(token)
-            if (!jwt.verify(verifier)) return null
-            val claims = jwt.jwtClaimsSet
-            if (claims.issuer != properties.issuer) return null
-            if (claims.expirationTime.before(Date())) return null
-            claims
-        } catch (_: Exception) {
-            null
-        }
+    companion object {
+        const val ACCESS_TOKEN_PREFIX = "doa_"
+        private const val ACCESS_TOKEN_BYTES = 32
     }
 }
