@@ -36,11 +36,11 @@ include(":services:service-gateway")
 include(":services:service-auth")
 include(":services:service-user")
 include("services:service-inapp")
-include(":services:service-wakeup-song")
 include(":services:service-out-sleeping")
 include(":services:service-file")
 include(":services:service-neis")
 include(":services:service-oauth")
 include(":services:service-nightstudy")
+include(":services:service-weekendstudy")
 
 rootProject.name = "dodamdodam-server"

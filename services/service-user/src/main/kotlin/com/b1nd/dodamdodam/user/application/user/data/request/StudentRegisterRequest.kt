@@ -21,4 +21,5 @@ data class StudentRegisterRequest(
     val number: Int,
     @NotEmpty
     val gender: Gender,
+    val parentPhone: String? = null,
 )
