@@ -59,6 +59,10 @@ class NightStudyService(
         return nightStudyQueryRepository.findAllByUserIdAndType(userId, type)
     }
 
+    fun getAppliedUserIds(date: LocalDate): List<UUID> {
+        return nightStudyMemberQueryRepository.findAppliedUserIdsByDate(date)
+    }
+
     fun countAllowedMembersGroupByTypeAndPeriod(): Map<Pair<NightStudyType, Int>, Int> {
         return nightStudyQueryRepository.countAllowedMembersGroupByTypeAndPeriod()
     }
