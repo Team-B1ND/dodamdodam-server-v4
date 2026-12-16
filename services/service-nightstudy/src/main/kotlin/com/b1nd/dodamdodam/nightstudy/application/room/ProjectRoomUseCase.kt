@@ -14,6 +14,8 @@ import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.exception.InvalidNightSt
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.service.NightStudyAttendanceService
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.service.NightStudyService
 import com.b1nd.dodamdodam.nightstudy.domain.room.exception.ProjectRoomNotFoundException
+import com.b1nd.dodamdodam.nightstudy.domain.room.service.PersonalStudyRoomMappings
+import com.b1nd.dodamdodam.nightstudy.domain.room.service.PersonalStudyRoomService
 import com.b1nd.dodamdodam.nightstudy.domain.room.service.ProjectRoomService
 import com.b1nd.dodamdodam.nightstudy.infrastructure.user.client.UserQueryClient
 import kotlinx.coroutines.runBlocking
@@ -29,13 +31,8 @@ class ProjectRoomUseCase(
     private val nightStudyService: NightStudyService,
     private val nightStudyAttendanceService: NightStudyAttendanceService,
     private val userQueryClient: UserQueryClient,
+    private val personalStudyRoomService: PersonalStudyRoomService
 ) {
-
-    companion object {
-        private const val THIRD_GRADE_ROOM_ID = "GRADE_3"
-        private const val THIRD_GRADE_ROOM_NAME = "3학년 심자실"
-        private const val MAX_CLASS_ROOM = 4
-    }
 
     fun create(request: SaveProjectRoomRequest): Response<Any> {
         projectRoomService.save(request.toEntity())
@@ -89,7 +86,8 @@ class ProjectRoomUseCase(
     private fun createSnapshot(date: LocalDate, period: Int): RoomSnapshot {
         validatePeriod(period)
 
-        val rooms = getRooms()
+        val personalRooms = personalStudyRoomService.loadMappings()
+        val rooms = getRooms(personalRooms)
         val validRoomIds = rooms.map { it.id }.toSet()
         val assignments = nightStudyService.getAllowedRoomMembers(date, period)
             .filter { it.type != NightStudyType.PROJECT || it.period == period }
@@ -107,7 +105,7 @@ class ProjectRoomUseCase(
             val assignment = assignments[userId] ?: return@mapNotNull null
             if (!user.hasStudent()) return@mapNotNull null
             val student = user.student
-            val roomId = resolveRoomId(assignment, student.grade, student.room)
+            val roomId = resolveRoomId(assignment, student.grade, student.room, personalRooms)
                 ?.takeIf { it in validRoomIds }
                 ?: return@mapNotNull null
 
@@ -130,18 +128,13 @@ class ProjectRoomUseCase(
         return RoomSnapshot(rooms = rooms, membersByRoom = membersByRoom)
     }
 
-    private fun getRooms(): List<RoomDefinition> {
-        val classRooms = (1..2).flatMap { grade ->
-            (1..MAX_CLASS_ROOM).map { room ->
-                RoomDefinition(id = "CLASS_${grade}_$room", name = "${grade}학년 ${room}반")
-            }
-        }
-        val thirdGradeRoom = RoomDefinition(id = THIRD_GRADE_ROOM_ID, name = THIRD_GRADE_ROOM_NAME)
+    private fun getRooms(personalRooms: PersonalStudyRoomMappings): List<RoomDefinition> {
+        val classRooms = personalRooms.rooms.map { RoomDefinition(id = it.roomKey, name = it.name) }
         val projectRooms = projectRoomService.getAll()
             .sortedBy { it.name }
             .map { RoomDefinition(id = "PROJECT_${it.id!!}", name = it.name) }
 
-        return classRooms + thirdGradeRoom + projectRooms
+        return classRooms + projectRooms
     }
 
     private fun selectAssignment(
@@ -156,16 +149,12 @@ class ProjectRoomUseCase(
         ?: periodAssignments.first()
     }
 
-    private fun resolveRoomId(assignment: NightStudyRoomMemberCommand, grade: Int, room: Int): String? {
+    private fun resolveRoomId(assignment: NightStudyRoomMemberCommand, grade: Int, room: Int, personalRooms: PersonalStudyRoomMappings) : String? {
         if (assignment.type == NightStudyType.PROJECT && assignment.projectRoomId != null) {
             return "PROJECT_${assignment.projectRoomId}"
         }
 
-        return when (grade) {
-            1, 2 -> "CLASS_${grade}_$room"
-            3 -> THIRD_GRADE_ROOM_ID
-            else -> null
-        }
+        return personalRooms.resolve(grade, room)?.roomKey
     }
 
     private fun validatePeriod(period: Int) {

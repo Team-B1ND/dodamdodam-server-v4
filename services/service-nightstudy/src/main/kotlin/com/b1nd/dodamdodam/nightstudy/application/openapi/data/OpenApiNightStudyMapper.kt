@@ -8,8 +8,9 @@ import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.command.NightStudyWithMe
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.command.NightStudyWithMembersCommand.PeriodAssignment
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyType
 import com.b1nd.dodamdodam.nightstudy.domain.room.policy.StudyRoomPolicy
+import com.b1nd.dodamdodam.nightstudy.domain.room.service.PersonalStudyRoomMappings
 
-fun UserResponse.toStudent(participation: Participation): OpenApiNightStudyResponse.Student? {
+fun UserResponse.toStudent(participation: Participation, personalRooms: PersonalStudyRoomMappings): OpenApiNightStudyResponse.Student? {
     val student = student ?: return null
     return OpenApiNightStudyResponse.Student(
         name = name,
@@ -21,22 +22,23 @@ fun UserResponse.toStudent(participation: Participation): OpenApiNightStudyRespo
             period2 = participation.attendance.period2,
         ),
         studyRoom = OpenApiNightStudyResponse.StudyRoom(
-            period1 = participation.assignment.period1.toRoom(student),
-            period2 = participation.assignment.period2.toRoom(student),
+            period1 = participation.assignment.period1.toRoom(student, personalRooms),
+            period2 = participation.assignment.period2.toRoom(student, personalRooms),
         ),
     )
 }
 
 fun List<NightStudyWithMembersCommand>.toOpenApiNightStudyResponse(
-    userMap: Map<String?, UserResponse>
+    userMap: Map<String?, UserResponse>,
+    personalRooms: PersonalStudyRoomMappings
 ): List<OpenApiNightStudyResponse> {
     return mapNotNull { command ->
         val leader = command.leaderId
-            ?.let { id -> userMap[id.toString()]?.toStudent(command.participations[id]) }
+            ?.let { id -> userMap[id.toString()]?.toStudent(command.participations[id], personalRooms) }
             ?: return@mapNotNull null
 
         val members = command.memberIds.mapNotNull { id ->
-            userMap[id.toString()]?.toStudent(command.participations[id])
+            userMap[id.toString()]?.toStudent(command.participations[id], personalRooms)
         }
 
         with(command.nightStudy) {
@@ -55,7 +57,7 @@ fun List<NightStudyWithMembersCommand>.toOpenApiNightStudyResponse(
     }
 }
 
-private fun PeriodAssignment?.toRoom(student: StudentInfo): OpenApiNightStudyResponse.Room? {
+private fun PeriodAssignment?.toRoom(student: StudentInfo, personalRooms: PersonalStudyRoomMappings): OpenApiNightStudyResponse.Room? {
     if (this == null) return null
 
     if (type == NightStudyType.PROJECT) {
@@ -64,9 +66,9 @@ private fun PeriodAssignment?.toRoom(student: StudentInfo): OpenApiNightStudyRes
         return OpenApiNightStudyResponse.Room(name = name, floor = floor)
     }
 
-    val name = StudyRoomPolicy.classRoomName(student.grade, student.room) ?: return null
+    val room = personalRooms.resolve(student.grade, student.room) ?: return null
     return OpenApiNightStudyResponse.Room(
-        name = name,
-        floor = StudyRoomPolicy.classRoomFloor(student.grade, student.room),
+        name = room.roomKey,
+        floor = room.floor
     )
 }

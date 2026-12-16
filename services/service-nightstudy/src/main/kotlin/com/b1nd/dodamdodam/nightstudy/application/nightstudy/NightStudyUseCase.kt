@@ -14,7 +14,6 @@ import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.exception.InvalidNightSt
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.exception.NightStudyExceptionCode
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.service.NightStudyAttendanceService
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.service.NightStudyService
-import com.b1nd.dodamdodam.nightstudy.domain.room.policy.StudyRoomPolicy
 import com.b1nd.dodamdodam.nightstudy.domain.room.service.ProjectRoomService
 import com.b1nd.dodamdodam.nightstudy.infrastructure.outSleeping.client.OutSleepingClient
 import com.b1nd.dodamdodam.nightstudy.infrastructure.user.client.UserQueryClient
@@ -25,6 +24,8 @@ import com.b1nd.dodamdodam.core.common.exception.BasicException
 import com.b1nd.dodamdodam.core.security.passport.holder.PassportHolder
 import com.b1nd.dodamdodam.core.security.passport.requireUserId
 import com.b1nd.dodamdodam.nightstudy.application.nightstudy.data.response.NightStudyTotalCountResponse
+import com.b1nd.dodamdodam.nightstudy.domain.room.service.PersonalStudyRoomMappings
+import com.b1nd.dodamdodam.nightstudy.domain.room.service.PersonalStudyRoomService
 import kotlinx.coroutines.runBlocking
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Component
@@ -42,6 +43,7 @@ class NightStudyUseCase(
     private val userQueryClient: UserQueryClient,
     private val outSleepingClient: OutSleepingClient,
     private val deadlineService: NightStudyDeadlineService,
+    private val personalStudyRoomService: PersonalStudyRoomService
 ) {
 
     companion object {
@@ -209,9 +211,10 @@ class NightStudyUseCase(
             .mapValues { (_, memberIds) -> memberIds.filterNot { it in outSleepingUserIds } }
         val userById = fetchUsersById(userIds - outSleepingUserIds)
 
+        val personalRooms = personalStudyRoomService.loadMappings()
         val members = (1..MAX_PERIOD).flatMap { period ->
             representativesByUser(nightStudies, membersByNightStudy, period)
-                .mapNotNull { (userId, nightStudy) -> resolveMemberCount(userById[userId], nightStudy, period) }
+                .mapNotNull { (userId, nightStudy) -> resolveMemberCount(userById[userId], nightStudy, period, personalRooms) }
         }
 
         return Response.ok("심자 인원수를 조회했어요.", NightStudyTotalCountResponse.of(members))
@@ -238,13 +241,14 @@ class NightStudyUseCase(
     private fun resolveMemberCount(
         user: UserResponse?,
         nightStudy: NightStudyEntity,
-        period: Int
+        period: Int,
+        personalRooms: PersonalStudyRoomMappings
     ): NightStudyTotalCountResponse.MemberCount? {
         if (user == null || !user.hasStudent()) return null
         val grade = user.student.grade.takeIf { it in MIN_GRADE..MAX_GRADE } ?: return null
 
         return NightStudyTotalCountResponse.MemberCount(
-            floor = resolveFloor(nightStudy, user),
+            floor = resolveFloor(nightStudy, user, personalRooms),
             grade = grade,
             gender = user.gender,
             period = period,
@@ -259,13 +263,13 @@ class NightStudyUseCase(
             .usersList.associateBy { UUID.fromString(it.publicId) }
     }
 
-    private fun resolveFloor(nightStudy: NightStudyEntity, user: UserResponse?): Int {
+    private fun resolveFloor(nightStudy: NightStudyEntity, user: UserResponse?, personalRooms: PersonalStudyRoomMappings): Int {
         if (nightStudy.type == NightStudyType.PROJECT) {
             return nightStudy.room?.floor ?: DEFAULT_FLOOR
         }
 
         val student = user?.student ?: return DEFAULT_FLOOR
-        return StudyRoomPolicy.classRoomFloor(student.grade, student.room)
+        return personalRooms.resolve(student.grade, student.room)?.floor ?: DEFAULT_FLOOR
     }
 
     fun unassignRoom(id: UUID): Response<Any> {
