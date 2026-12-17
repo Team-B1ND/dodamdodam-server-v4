@@ -66,6 +66,6 @@ class PersonalRoomBoundaryTest {
         assertEquals(NightStudyType.PROJECT, room.type)
         assertEquals("LAB20" to 3, room.name to room.floor)
         assertNull(room.grade)
-        assertNull(room.room)
+        assertNull(room.classNo)
     }
 }

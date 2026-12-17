@@ -33,7 +33,7 @@ class RoomServiceTypeFilterTest {
         `when`(repository.findById(personalId)).thenReturn(Optional.of(personal.first()))
         `when`(repository.findAllByType(NightStudyType.PROJECT)).thenReturn(listOf(project))
         `when`(repository.findByIdAndType(1L, NightStudyType.PROJECT)).thenReturn(project)
-        `when`(repository.findAllByTypeOrderByGradeAscRoomAscIdAsc(NightStudyType.PERSONAL)).thenReturn(personal)
+        `when`(repository.findAllByTypeOrderByGradeAscClassNoAscIdAsc(NightStudyType.PERSONAL)).thenReturn(personal)
     }
 
     @Test

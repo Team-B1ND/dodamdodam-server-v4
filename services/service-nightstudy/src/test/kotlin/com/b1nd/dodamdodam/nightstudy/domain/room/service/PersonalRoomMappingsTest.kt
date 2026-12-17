@@ -38,12 +38,25 @@ class PersonalRoomMappingsTest {
     fun `학년 공용실이 먼저 나와도 반이 일치하는 심자실이 우선한다`() {
         val rooms = PersonalRoomMappings(
             listOf(
-                personalRoom(1L, "공용", floor = 2, grade = 1, room = null),
-                personalRoom(2L, "1반", floor = 3, grade = 1, room = 1),
+                personalRoom(1L, "공용", floor = 2, grade = 1, classNo = 0),
+                personalRoom(2L, "1반", floor = 3, grade = 1, classNo = 1),
             )
         )
 
         assertEquals("1반", rooms.resolve(1, 1)?.name)
         assertEquals("공용", rooms.resolve(1, 2)?.name)
+    }
+
+    @Test
+    fun `3학년 공용실과 반 심자실이 함께 있으면 해당 반만 반 심자실을 쓴다`() {
+        val rooms = PersonalRoomMappings(
+            listOf(
+                personalRoom(1L, "3학년 심자실", floor = 2, grade = 3, classNo = 0),
+                personalRoom(2L, "3학년 1반", floor = 3, grade = 3, classNo = 1),
+            )
+        )
+
+        assertEquals("CLASS_3_1", rooms.resolve(3, 1)?.apiRoomId)
+        assertEquals("GRADE_3", rooms.resolve(3, 2)?.apiRoomId)
     }
 }

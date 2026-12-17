@@ -15,7 +15,7 @@ class RoomEntityApiRoomIdTest {
 
         assertEquals(NightStudyType.PROJECT, room.type)
         assertNull(room.grade)
-        assertNull(room.room)
+        assertNull(room.classNo)
     }
 
     @Test
@@ -25,7 +25,7 @@ class RoomEntityApiRoomIdTest {
 
     @Test
     fun `학년 공용 심자실 API ID는 GRADE_학년 형식이다`() {
-        assertEquals("GRADE_3", seededPersonalRoomList().single { it.room == null }.apiRoomId)
+        assertEquals("GRADE_3", seededPersonalRoomList().single { it.classNo == RoomEntity.GRADE_COMMON_CLASS_NO }.apiRoomId)
     }
 
     @Test
@@ -35,7 +35,7 @@ class RoomEntityApiRoomIdTest {
                 "CLASS_1_1", "CLASS_1_2", "CLASS_1_3", "CLASS_1_4",
                 "CLASS_2_1", "CLASS_2_2", "CLASS_2_3", "CLASS_2_4",
             ),
-            seededPersonalRoomList().filter { it.room != null }.map { it.apiRoomId },
+            seededPersonalRoomList().filter { it.classNo != RoomEntity.GRADE_COMMON_CLASS_NO }.map { it.apiRoomId },
         )
     }
 }
