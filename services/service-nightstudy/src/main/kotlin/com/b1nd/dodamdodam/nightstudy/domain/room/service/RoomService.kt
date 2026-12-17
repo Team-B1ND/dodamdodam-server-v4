@@ -4,6 +4,10 @@ import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyTy
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.repository.nightStudy.NightStudyQueryRepository
 import com.b1nd.dodamdodam.nightstudy.domain.room.command.RoomPeriodCommand
 import com.b1nd.dodamdodam.nightstudy.domain.room.entity.RoomEntity
+import com.b1nd.dodamdodam.nightstudy.domain.room.exception.InvalidPersonalRoomClassException
+import com.b1nd.dodamdodam.nightstudy.domain.room.exception.InvalidPersonalRoomFloorException
+import com.b1nd.dodamdodam.nightstudy.domain.room.exception.PersonalRoomAlreadyExistsException
+import com.b1nd.dodamdodam.nightstudy.domain.room.exception.PersonalRoomClassRequiredException
 import com.b1nd.dodamdodam.nightstudy.domain.room.exception.ProjectRoomAlreadyExistsException
 import com.b1nd.dodamdodam.nightstudy.domain.room.exception.ProjectRoomNotFoundException
 import com.b1nd.dodamdodam.nightstudy.domain.room.repository.RoomRepository
@@ -16,7 +20,10 @@ class RoomService(
     private val roomRepository: RoomRepository,
 ) {
     fun save(room: RoomEntity) {
+        val isPersonal = room.type == NightStudyType.PERSONAL
+        if (isPersonal) validatePersonalRoom(room)
         checkNameExists(room.name)
+        if (isPersonal) checkPersonalRoomExists(room)
         roomRepository.save(room)
     }
 
@@ -44,6 +51,28 @@ class RoomService(
 
     private fun checkNameExists(name: String) {
         if (roomRepository.existsByName(name)) throw ProjectRoomAlreadyExistsException()
+    }
+
+    private fun validatePersonalRoom(room: RoomEntity) {
+        val grade = room.grade ?: throw PersonalRoomClassRequiredException()
+        val classNo = room.classNo ?: throw PersonalRoomClassRequiredException()
+        val isValidClass = when (grade) {
+            1, 2 -> classNo >= 1
+            3 -> classNo == RoomEntity.GRADE_COMMON_CLASS_NO
+            else -> false
+        }
+        if (!isValidClass) throw InvalidPersonalRoomClassException()
+        if (room.floor !in PERSONAL_ROOM_FLOORS) throw InvalidPersonalRoomFloorException()
+    }
+
+    private fun checkPersonalRoomExists(room: RoomEntity) {
+        if (roomRepository.existsByTypeAndGradeAndClassNo(room.type, room.grade!!, room.classNo!!)) {
+            throw PersonalRoomAlreadyExistsException()
+        }
+    }
+
+    private companion object {
+        val PERSONAL_ROOM_FLOORS = 2..3
     }
 }
 
