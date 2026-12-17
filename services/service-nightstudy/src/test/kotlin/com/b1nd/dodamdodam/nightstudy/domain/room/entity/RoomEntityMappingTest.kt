@@ -7,7 +7,7 @@ import jakarta.persistence.Enumerated
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.Table
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
 class RoomEntityMappingTest {
@@ -18,12 +18,15 @@ class RoomEntityMappingTest {
     }
 
     @Test
-    fun `type은 문자열로 저장되고 방 이름은 유일하다`() {
+    fun `type은 문자열로 저장되고 방 이름은 type별로 유일하다`() {
         val type = RoomEntity::class.java.getDeclaredField("type")
         val name = RoomEntity::class.java.getDeclaredField("name")
+        val uniqueConstraint = RoomEntity::class.java.getAnnotation(Table::class.java).uniqueConstraints
+            .single { it.name == "uk_project_rooms_type_name" }
 
         assertEquals(EnumType.STRING, type.getAnnotation(Enumerated::class.java).value)
-        assertTrue(name.getAnnotation(Column::class.java).unique)
+        assertEquals(listOf("type", "name"), uniqueConstraint.columnNames.toList())
+        assertFalse(name.getAnnotation(Column::class.java).unique)
     }
 
     @Test
