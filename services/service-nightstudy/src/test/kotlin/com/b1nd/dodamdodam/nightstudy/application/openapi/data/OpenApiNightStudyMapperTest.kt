@@ -15,6 +15,7 @@ import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyAt
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyAttendanceStatus.NOT_APPLIED
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyStatusType
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyType
+import com.b1nd.dodamdodam.nightstudy.support.seededPersonalRooms
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
 import com.fasterxml.jackson.module.kotlin.registerKotlinModule
@@ -94,7 +95,7 @@ class OpenApiNightStudyMapperTest {
     fun `참여 정보가 아예 없으면 두 차수 모두 null이다`() {
         val id = UUID.randomUUID()
         val command = command(leaderId = id, memberIds = listOf(id), participations = Participations.EMPTY)
-        val leader = listOf(command).toOpenApiNightStudyResponse(userMap(student(id))).single().leader
+        val leader = listOf(command).toOpenApiNightStudyResponse(userMap(student(id)), seededPersonalRooms()).single().leader
 
         assertEquals(NOT_APPLIED, leader.attended.period1)
         assertNull(leader.studyRoom.period1)
@@ -124,7 +125,7 @@ class OpenApiNightStudyMapperTest {
         )
 
         val response = listOf(command)
-            .toOpenApiNightStudyResponse(userMap(student(leaderId), student(memberId, grade = 2, classNo = 1)))
+            .toOpenApiNightStudyResponse(userMap(student(leaderId), student(memberId, grade = 2, classNo = 1)), seededPersonalRooms())
             .single()
 
         assertEquals("정보관 301", response.members[0].studyRoom.period1?.name)
@@ -140,14 +141,14 @@ class OpenApiNightStudyMapperTest {
             participations = Participations(mapOf(id to participation(personal(), null))),
         )
 
-        assertTrue(listOf(command).toOpenApiNightStudyResponse(emptyMap()).isEmpty())
+        assertTrue(listOf(command).toOpenApiNightStudyResponse(emptyMap(), seededPersonalRooms()).isEmpty())
     }
 
     @Test
     fun `리더가 없는 심자는 응답에서 제외한다`() {
         val command = command(leaderId = null, memberIds = emptyList(), participations = Participations.EMPTY)
 
-        assertTrue(listOf(command).toOpenApiNightStudyResponse(emptyMap()).isEmpty())
+        assertTrue(listOf(command).toOpenApiNightStudyResponse(emptyMap(), seededPersonalRooms()).isEmpty())
     }
 
     @Test
@@ -175,7 +176,7 @@ class OpenApiNightStudyMapperTest {
             memberIds = listOf(userId),
             participations = Participations(mapOf(userId to participation)),
         )
-    ).toOpenApiNightStudyResponse(userMap(student(userId, grade, classNo))).single()
+    ).toOpenApiNightStudyResponse(userMap(student(userId, grade, classNo)), seededPersonalRooms()).single()
 
     private fun project(name: String, floor: Int) =
         PeriodAssignment(NightStudyType.PROJECT, name, floor)
