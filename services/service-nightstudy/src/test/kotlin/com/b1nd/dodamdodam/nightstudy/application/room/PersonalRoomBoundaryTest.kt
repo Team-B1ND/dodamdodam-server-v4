@@ -60,12 +60,33 @@ class PersonalRoomBoundaryTest {
     }
 
     @Test
-    fun `생성 요청은 항상 프로젝트실을 만든다`() {
+    fun `type이 없는 생성 요청은 프로젝트실을 만든다`() {
         val room = SaveProjectRoomRequest(name = "LAB20", floor = 3).toEntity()
 
         assertEquals(NightStudyType.PROJECT, room.type)
         assertEquals("LAB20" to 3, room.name to room.floor)
         assertNull(room.grade)
         assertNull(room.classNo)
+    }
+
+    @Test
+    fun `프로젝트실 생성 요청의 학년과 반은 무시한다`() {
+        listOf(null, NightStudyType.PROJECT).forEach { type ->
+            val room = SaveProjectRoomRequest("LAB20", 3, type, grade = 2, classNo = 5).toEntity()
+
+            assertEquals(NightStudyType.PROJECT, room.type)
+            assertNull(room.grade)
+            assertNull(room.classNo)
+        }
+    }
+
+    @Test
+    fun `개인 심자실 생성 요청은 학년과 반을 가진 개인 심자실을 만든다`() {
+        val room = SaveProjectRoomRequest("2학년 5반", 3, NightStudyType.PERSONAL, grade = 2, classNo = 5).toEntity()
+
+        assertEquals(NightStudyType.PERSONAL, room.type)
+        assertEquals("2학년 5반" to 3, room.name to room.floor)
+        assertEquals(2 to 5, room.grade to room.classNo)
+        assertEquals("CLASS_2_5", room.apiRoomId)
     }
 }
