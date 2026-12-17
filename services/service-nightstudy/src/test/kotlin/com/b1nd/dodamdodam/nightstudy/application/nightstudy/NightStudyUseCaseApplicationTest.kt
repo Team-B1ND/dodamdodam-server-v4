@@ -14,7 +14,7 @@ import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.exception.InvalidNightSt
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.exception.NightStudyExceptionCode
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.service.NightStudyAttendanceService
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.service.NightStudyService
-import com.b1nd.dodamdodam.nightstudy.domain.room.service.ProjectRoomService
+import com.b1nd.dodamdodam.nightstudy.domain.room.service.RoomService
 import com.b1nd.dodamdodam.nightstudy.infrastructure.outSleeping.client.OutSleepingClient
 import com.b1nd.dodamdodam.nightstudy.infrastructure.user.client.UserQueryClient
 import org.junit.jupiter.api.AfterEach
@@ -38,7 +38,7 @@ import java.util.UUID
 
 class NightStudyUseCaseApplicationTest {
     private val nightStudyService = mock(NightStudyService::class.java)
-    private val projectRoomService = mock(ProjectRoomService::class.java)
+    private val projectRoomService = mock(RoomService::class.java)
     private val userId = UUID.randomUUID()
     private val afterDeadline = LocalDateTime.of(2026, 9, 10, 20, 31)
 
@@ -142,7 +142,7 @@ class NightStudyUseCaseApplicationTest {
         return NightStudyUseCase(
             nightStudyService = nightStudyService,
             nightStudyAttendanceService = mock(NightStudyAttendanceService::class.java),
-            projectRoomService = projectRoomService,
+            roomService = projectRoomService,
             userQueryClient = mock(UserQueryClient::class.java),
             outSleepingClient = mock(OutSleepingClient::class.java),
             deadlineService = NightStudyDeadlineService(deadlineRepository),
