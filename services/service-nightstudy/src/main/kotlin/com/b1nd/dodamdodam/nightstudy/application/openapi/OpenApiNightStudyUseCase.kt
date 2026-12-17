@@ -6,6 +6,7 @@ import com.b1nd.dodamdodam.nightstudy.application.openapi.data.response.OpenApiN
 import com.b1nd.dodamdodam.nightstudy.application.openapi.data.toOpenApiNightStudyResponse
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyType
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.service.OpenApiNightStudyService
+import com.b1nd.dodamdodam.nightstudy.domain.room.service.RoomService
 import com.b1nd.dodamdodam.nightstudy.infrastructure.user.client.UserQueryClient
 import kotlinx.coroutines.runBlocking
 import org.springframework.stereotype.Component
@@ -14,7 +15,8 @@ import java.time.LocalDate
 @Component
 class OpenApiNightStudyUseCase(
     private val openApiNightStudyService: OpenApiNightStudyService,
-    private val userQueryClient: UserQueryClient
+    private val userQueryClient: UserQueryClient,
+    private val roomService: RoomService
 ) {
 
     fun getAttendances(type: NightStudyType, date: LocalDate): Response<List<OpenApiNightStudyResponse>> {
@@ -28,7 +30,9 @@ class OpenApiNightStudyUseCase(
         val userMap = runBlocking { userQueryClient.getUsers(allUserIds) }.usersList
             .associate { it.publicId to it }
 
-        val response = students.toOpenApiNightStudyResponse(userMap)
+        val personalRooms = roomService.loadPersonalMappings()
+
+        val response = students.toOpenApiNightStudyResponse(userMap, personalRooms)
 
         return Response.ok("전체 심야자습 인원을 조회했습니다.", response)
     }

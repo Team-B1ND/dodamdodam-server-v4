@@ -31,7 +31,8 @@ fun StudentRegisterRequest.toStudentEntity(user: UserEntity): StudentEntity {
         grade = grade,
         room = room,
         number = number,
-        user = user
+        user = user,
+        parentPhone = parentPhone
     )
 }
 

@@ -11,7 +11,7 @@ import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyTy
 import com.b1nd.dodamdodam.nightstudy.domain.deadline.service.NightStudyDeadlineService
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.service.NightStudyAttendanceService
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.service.NightStudyService
-import com.b1nd.dodamdodam.nightstudy.domain.room.service.ProjectRoomService
+import com.b1nd.dodamdodam.nightstudy.domain.room.service.RoomService
 import com.b1nd.dodamdodam.nightstudy.infrastructure.outSleeping.client.OutSleepingClient
 import com.b1nd.dodamdodam.nightstudy.infrastructure.user.client.UserQueryClient
 import kotlinx.coroutines.runBlocking
@@ -29,13 +29,13 @@ import java.util.UUID
 class NightStudyUseCaseSearchTest {
     private val nightStudyService = mock(NightStudyService::class.java)
     private val nightStudyAttendanceService = mock(NightStudyAttendanceService::class.java)
-    private val projectRoomService = mock(ProjectRoomService::class.java)
+    private val projectRoomService = mock(RoomService::class.java)
     private val userQueryClient = mock(UserQueryClient::class.java)
     private val outSleepingClient = mock(OutSleepingClient::class.java)
     private val useCase = NightStudyUseCase(
         nightStudyService = nightStudyService,
         nightStudyAttendanceService = nightStudyAttendanceService,
-        projectRoomService = projectRoomService,
+        roomService = projectRoomService,
         userQueryClient = userQueryClient,
         outSleepingClient = outSleepingClient,
         deadlineService = mock(NightStudyDeadlineService::class.java),

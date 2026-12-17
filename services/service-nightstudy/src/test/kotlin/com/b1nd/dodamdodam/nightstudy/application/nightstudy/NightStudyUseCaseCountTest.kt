@@ -10,12 +10,14 @@ import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyTy
 import com.b1nd.dodamdodam.nightstudy.domain.deadline.service.NightStudyDeadlineService
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.service.NightStudyAttendanceService
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.service.NightStudyService
-import com.b1nd.dodamdodam.nightstudy.domain.room.entity.ProjectRoomEntity
-import com.b1nd.dodamdodam.nightstudy.domain.room.service.ProjectRoomService
+import com.b1nd.dodamdodam.nightstudy.domain.room.entity.RoomEntity
+import com.b1nd.dodamdodam.nightstudy.domain.room.service.RoomService
 import com.b1nd.dodamdodam.nightstudy.infrastructure.outSleeping.client.OutSleepingClient
 import com.b1nd.dodamdodam.nightstudy.infrastructure.user.client.UserQueryClient
+import com.b1nd.dodamdodam.nightstudy.support.seededPersonalRooms
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.anyList
 import org.mockito.Mockito.`when`
@@ -26,23 +28,28 @@ import java.util.UUID
 class NightStudyUseCaseCountTest {
     private val nightStudyService = mock(NightStudyService::class.java)
     private val nightStudyAttendanceService = mock(NightStudyAttendanceService::class.java)
-    private val projectRoomService = mock(ProjectRoomService::class.java)
+    private val projectRoomService = mock(RoomService::class.java)
     private val userQueryClient = mock(UserQueryClient::class.java)
     private val outSleepingClient = mock(OutSleepingClient::class.java)
     private val useCase = NightStudyUseCase(
         nightStudyService = nightStudyService,
         nightStudyAttendanceService = nightStudyAttendanceService,
-        projectRoomService = projectRoomService,
+        roomService = projectRoomService,
         userQueryClient = userQueryClient,
         outSleepingClient = outSleepingClient,
         deadlineService = mock(NightStudyDeadlineService::class.java),
     )
 
+    @BeforeEach
+    fun stubPersonalRooms() {
+        `when`(projectRoomService.loadPersonalMappings()).thenReturn(seededPersonalRooms())
+    }
+
     @Test
     fun `개인과 프로젝트 심자가 겹쳐도 사용자와 차수별로 한 번만 집계한다`() {
         val userId = UUID.randomUUID()
         val personal = nightStudy(id = 1L, type = NightStudyType.PERSONAL, period = 2)
-        val projectRoom = mock(ProjectRoomEntity::class.java)
+        val projectRoom = mock(RoomEntity::class.java)
         val project = nightStudy(id = 2L, type = NightStudyType.PROJECT, period = 1, room = projectRoom)
 
         `when`(projectRoom.floor).thenReturn(3)
@@ -176,7 +183,7 @@ class NightStudyUseCaseCountTest {
         id: Long,
         type: NightStudyType,
         period: Int,
-        room: ProjectRoomEntity? = null,
+        room: RoomEntity? = null,
     ): NightStudyEntity = mock(NightStudyEntity::class.java).also { nightStudy ->
         `when`(nightStudy.id).thenReturn(id)
         `when`(nightStudy.type).thenReturn(type)

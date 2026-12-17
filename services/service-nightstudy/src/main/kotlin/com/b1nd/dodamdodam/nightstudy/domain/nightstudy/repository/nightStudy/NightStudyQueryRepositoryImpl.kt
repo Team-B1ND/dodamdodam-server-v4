@@ -11,7 +11,7 @@ import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.entity.QNightStudyMember
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyStatusType
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyType
 import com.b1nd.dodamdodam.nightstudy.domain.room.command.RoomPeriodCommand
-import com.b1nd.dodamdodam.nightstudy.domain.room.entity.QProjectRoomEntity
+import com.b1nd.dodamdodam.nightstudy.domain.room.entity.QRoomEntity
 import com.querydsl.jpa.impl.JPAQueryFactory
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -178,7 +178,7 @@ class NightStudyQueryRepositoryImpl(
         date: LocalDate,
         period: Int,
     ): List<NightStudyRoomMemberCommand> {
-        val projectRoom = QProjectRoomEntity("roomForMember")
+        val projectRoom = QRoomEntity("roomForMember")
 
         return queryFactory
             .select(
@@ -242,7 +242,7 @@ class NightStudyQueryRepositoryImpl(
         date: LocalDate,
         period: Int,
     ): List<NightStudyAssignmentCommand> {
-        val projectRoom = QProjectRoomEntity("roomForAssignment")
+        val projectRoom = QRoomEntity("roomForAssignment")
 
         return queryFactory
             .select(
@@ -279,7 +279,7 @@ class NightStudyQueryRepositoryImpl(
         endAt: LocalDate,
         excludeNightStudyId: Long
     ): Boolean {
-        val room = QProjectRoomEntity("assignedRoom")
+        val room = QRoomEntity("assignedRoom")
         return queryFactory.selectOne()
             .from(nightStudyEntity)
             .join(nightStudyEntity.room, room)
@@ -295,7 +295,7 @@ class NightStudyQueryRepositoryImpl(
     }
 
     override fun findInUseRoomPeriods(date: LocalDate): List<RoomPeriodCommand> {
-        val room = QProjectRoomEntity("assignedRoom")
+        val room = QRoomEntity("assignedRoom")
         return queryFactory
             .select(room.id, nightStudyEntity.period)
             .from(nightStudyEntity)
