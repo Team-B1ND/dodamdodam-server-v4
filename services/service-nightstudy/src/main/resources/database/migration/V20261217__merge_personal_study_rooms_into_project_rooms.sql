@@ -1,13 +1,12 @@
 ALTER TABLE project_rooms
     ADD COLUMN type VARCHAR(10) NOT NULL DEFAULT 'PROJECT',
     ADD COLUMN grade INT NULL,
-    ADD COLUMN room INT NULL,
-    ADD COLUMN room_key INT GENERATED ALWAYS AS (IFNULL(room, 0)) STORED;
+    ADD COLUMN class_no INT NULL;
 
 ALTER TABLE project_rooms
-    ADD CONSTRAINT uk_project_rooms_type_grade_room UNIQUE (type, grade, room_key);
+    ADD CONSTRAINT uk_project_rooms_type_grade_class_no UNIQUE (type, grade, class_no);
 
-INSERT INTO project_rooms (created_at, modified_at, name, floor, type, grade, room)
+INSERT INTO project_rooms (created_at, modified_at, name, floor, type, grade, class_no)
 SELECT created_at, modified_at, name, floor, 'PERSONAL', grade, class_no
 FROM personal_study_rooms
 ORDER BY sort_order, id;
