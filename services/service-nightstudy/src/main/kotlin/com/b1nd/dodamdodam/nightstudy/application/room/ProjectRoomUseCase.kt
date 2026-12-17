@@ -14,9 +14,8 @@ import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.exception.InvalidNightSt
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.service.NightStudyAttendanceService
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.service.NightStudyService
 import com.b1nd.dodamdodam.nightstudy.domain.room.exception.ProjectRoomNotFoundException
-import com.b1nd.dodamdodam.nightstudy.domain.room.service.PersonalStudyRoomMappings
-import com.b1nd.dodamdodam.nightstudy.domain.room.service.PersonalStudyRoomService
-import com.b1nd.dodamdodam.nightstudy.domain.room.service.ProjectRoomService
+import com.b1nd.dodamdodam.nightstudy.domain.room.service.PersonalRoomMappings
+import com.b1nd.dodamdodam.nightstudy.domain.room.service.RoomService
 import com.b1nd.dodamdodam.nightstudy.infrastructure.user.client.UserQueryClient
 import kotlinx.coroutines.runBlocking
 import org.springframework.stereotype.Component
@@ -27,22 +26,20 @@ import java.util.UUID
 @Component
 @Transactional(rollbackFor = [Exception::class])
 class ProjectRoomUseCase(
-    private val projectRoomService: ProjectRoomService,
+    private val roomService: RoomService,
     private val nightStudyService: NightStudyService,
     private val nightStudyAttendanceService: NightStudyAttendanceService,
-    private val userQueryClient: UserQueryClient,
-    private val personalStudyRoomService: PersonalStudyRoomService
+    private val userQueryClient: UserQueryClient
 ) {
 
     fun create(request: SaveProjectRoomRequest): Response<Any> {
-        projectRoomService.save(request.toEntity())
+        roomService.save(request.toEntity())
         return Response.created("방을 생성했어요.")
     }
 
     @Transactional(readOnly = true)
     fun getAll(): Response<List<ProjectRoomResponse>> {
-        val inUsePeriods = projectRoomService.getInUsePeriods()
-        val rooms = projectRoomService.getAll().toResponseList(inUsePeriods)
+        val rooms = roomService.getAll().toResponseList(roomService.getInUsePeriods())
         return Response.ok("방 목록을 조회했어요.", rooms)
     }
 
@@ -74,19 +71,19 @@ class ProjectRoomUseCase(
     }
 
     fun update(id: Long, request: SaveProjectRoomRequest): Response<Any> {
-        projectRoomService.update(id, request.name, request.floor)
+        roomService.update(id, request.name, request.floor)
         return Response.ok("방 정보를 수정했어요.")
     }
 
     fun delete(id: Long): Response<Any> {
-        projectRoomService.delete(id)
+        roomService.delete(id)
         return Response.ok("방을 삭제했어요.")
     }
 
     private fun createSnapshot(date: LocalDate, period: Int): RoomSnapshot {
         validatePeriod(period)
 
-        val personalRooms = personalStudyRoomService.loadMappings()
+        val personalRooms = roomService.loadPersonalMappings()
         val rooms = getRooms(personalRooms)
         val validRoomIds = rooms.map { it.id }.toSet()
         val assignments = nightStudyService.getAllowedRoomMembers(date, period)
@@ -128,11 +125,11 @@ class ProjectRoomUseCase(
         return RoomSnapshot(rooms = rooms, membersByRoom = membersByRoom)
     }
 
-    private fun getRooms(personalRooms: PersonalStudyRoomMappings): List<RoomDefinition> {
-        val classRooms = personalRooms.rooms.map { RoomDefinition(id = it.roomKey, name = it.name) }
-        val projectRooms = projectRoomService.getAll()
+    private fun getRooms(personalRooms: PersonalRoomMappings): List<RoomDefinition> {
+        val classRooms = personalRooms.rooms.map { RoomDefinition(id = it.apiRoomId, name = it.name) }
+        val projectRooms = roomService.getAll()
             .sortedBy { it.name }
-            .map { RoomDefinition(id = "PROJECT_${it.id!!}", name = it.name) }
+            .map { RoomDefinition(id = it.apiRoomId, name = it.name) }
 
         return classRooms + projectRooms
     }
@@ -149,12 +146,12 @@ class ProjectRoomUseCase(
         ?: periodAssignments.first()
     }
 
-    private fun resolveRoomId(assignment: NightStudyRoomMemberCommand, grade: Int, room: Int, personalRooms: PersonalStudyRoomMappings) : String? {
+    private fun resolveRoomId(assignment: NightStudyRoomMemberCommand, grade: Int, room: Int, personalRooms: PersonalRoomMappings) : String? {
         if (assignment.type == NightStudyType.PROJECT && assignment.projectRoomId != null) {
             return "PROJECT_${assignment.projectRoomId}"
         }
 
-        return personalRooms.resolve(grade, room)?.roomKey
+        return personalRooms.resolve(grade, room)?.apiRoomId
     }
 
     private fun validatePeriod(period: Int) {

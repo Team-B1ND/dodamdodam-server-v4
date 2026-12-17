@@ -1,0 +1,12 @@
+package com.b1nd.dodamdodam.nightstudy.domain.room.repository
+
+import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyType
+import com.b1nd.dodamdodam.nightstudy.domain.room.entity.RoomEntity
+import org.springframework.data.jpa.repository.JpaRepository
+
+interface RoomRepository : JpaRepository<RoomEntity, Long> {
+    fun existsByName(name: String): Boolean
+    fun findAllByType(type: NightStudyType): List<RoomEntity>
+    fun findAllByTypeOrderByGradeAscRoomAscIdAsc(type: NightStudyType): List<RoomEntity>
+    fun findByIdAndType(id: Long, type: NightStudyType): RoomEntity?
+}

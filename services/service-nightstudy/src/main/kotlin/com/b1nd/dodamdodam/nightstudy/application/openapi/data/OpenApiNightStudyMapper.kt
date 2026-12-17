@@ -7,10 +7,9 @@ import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.command.NightStudyWithMe
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.command.NightStudyWithMembersCommand.Participation
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.command.NightStudyWithMembersCommand.PeriodAssignment
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyType
-import com.b1nd.dodamdodam.nightstudy.domain.room.policy.StudyRoomPolicy
-import com.b1nd.dodamdodam.nightstudy.domain.room.service.PersonalStudyRoomMappings
+import com.b1nd.dodamdodam.nightstudy.domain.room.service.PersonalRoomMappings
 
-fun UserResponse.toStudent(participation: Participation, personalRooms: PersonalStudyRoomMappings): OpenApiNightStudyResponse.Student? {
+fun UserResponse.toStudent(participation: Participation, personalRooms: PersonalRoomMappings): OpenApiNightStudyResponse.Student? {
     val student = student ?: return null
     return OpenApiNightStudyResponse.Student(
         name = name,
@@ -30,7 +29,7 @@ fun UserResponse.toStudent(participation: Participation, personalRooms: Personal
 
 fun List<NightStudyWithMembersCommand>.toOpenApiNightStudyResponse(
     userMap: Map<String?, UserResponse>,
-    personalRooms: PersonalStudyRoomMappings
+    personalRooms: PersonalRoomMappings
 ): List<OpenApiNightStudyResponse> {
     return mapNotNull { command ->
         val leader = command.leaderId
@@ -57,7 +56,7 @@ fun List<NightStudyWithMembersCommand>.toOpenApiNightStudyResponse(
     }
 }
 
-private fun PeriodAssignment?.toRoom(student: StudentInfo, personalRooms: PersonalStudyRoomMappings): OpenApiNightStudyResponse.Room? {
+private fun PeriodAssignment?.toRoom(student: StudentInfo, personalRooms: PersonalRoomMappings): OpenApiNightStudyResponse.Room? {
     if (this == null) return null
 
     if (type == NightStudyType.PROJECT) {
@@ -68,7 +67,7 @@ private fun PeriodAssignment?.toRoom(student: StudentInfo, personalRooms: Person
 
     val room = personalRooms.resolve(student.grade, student.room) ?: return null
     return OpenApiNightStudyResponse.Room(
-        name = room.roomKey,
+        name = room.apiRoomId,
         floor = room.floor
     )
 }

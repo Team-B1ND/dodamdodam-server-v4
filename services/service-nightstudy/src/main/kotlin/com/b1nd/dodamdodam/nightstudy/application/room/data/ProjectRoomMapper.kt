@@ -1,13 +1,13 @@
 package com.b1nd.dodamdodam.nightstudy.application.room.data
 
+import com.b1nd.dodamdodam.nightstudy.domain.room.entity.RoomEntity
 import com.b1nd.dodamdodam.nightstudy.application.room.data.request.SaveProjectRoomRequest
 import com.b1nd.dodamdodam.nightstudy.application.room.data.response.ProjectRoomResponse
 import com.b1nd.dodamdodam.nightstudy.domain.room.command.RoomPeriodCommand
-import com.b1nd.dodamdodam.nightstudy.domain.room.entity.ProjectRoomEntity
 
-fun SaveProjectRoomRequest.toEntity() = ProjectRoomEntity(name = name, floor = floor)
+fun SaveProjectRoomRequest.toEntity() = RoomEntity(name = name, floor = floor)
 
-fun ProjectRoomEntity.toResponse(inUsePeriods: Set<Pair<Long, Int>>): ProjectRoomResponse {
+fun RoomEntity.toResponse(inUsePeriods: Set<Pair<Long, Int>>): ProjectRoomResponse {
     val roomId = id!!
     return ProjectRoomResponse(
         id = roomId,
@@ -20,7 +20,7 @@ fun ProjectRoomEntity.toResponse(inUsePeriods: Set<Pair<Long, Int>>): ProjectRoo
     )
 }
 
-fun List<ProjectRoomEntity>.toResponseList(inUsePeriods: List<RoomPeriodCommand>): List<ProjectRoomResponse> {
+fun List<RoomEntity>.toResponseList(inUsePeriods: List<RoomPeriodCommand>): List<ProjectRoomResponse> {
     val index = inUsePeriods.mapTo(mutableSetOf()) { it.roomId to it.period }
     return map { it.toResponse(index) }
 }
