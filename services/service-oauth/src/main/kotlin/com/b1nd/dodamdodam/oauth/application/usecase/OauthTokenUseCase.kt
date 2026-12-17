@@ -1,5 +1,6 @@
 package com.b1nd.dodamdodam.oauth.application.usecase
 
+import com.b1nd.dodamdodam.oauth.application.data.response.InternalIntrospectResponse
 import com.b1nd.dodamdodam.oauth.application.data.response.IntrospectResponse
 import com.b1nd.dodamdodam.oauth.application.data.response.TokenResponse
 import com.b1nd.dodamdodam.oauth.domain.client.service.OauthClientService
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.Base64
 import java.util.UUID
 
@@ -83,26 +85,42 @@ class OauthTokenUseCase(
     }
 
     suspend fun introspect(token: String): IntrospectResponse {
-        val claims = jwtProvider.verifyAccessToken(token)
-            ?: return IntrospectResponse(active = false)
-
-        val oauthToken = tokenService.findByAccessToken(token)
-        if (oauthToken == null || oauthToken.revoked) return IntrospectResponse(active = false)
+        val oauthToken = findActiveAccessToken(token) ?: return IntrospectResponse(active = false)
 
         return IntrospectResponse(
             active = true,
-            scope = claims.getStringClaim("scope"),
-            clientId = claims.audience?.firstOrNull(),
-            sub = claims.subject,
-            exp = claims.expirationTime?.time?.div(1000),
-            iat = claims.issueTime?.time?.div(1000),
+            scope = oauthToken.scopes,
+            clientId = oauthToken.clientId,
+            sub = oauthToken.userPublicId.toString(),
+            exp = oauthToken.accessExpiresAt.toEpochSecond(),
+            iat = oauthToken.createdAt?.toEpochSecond(),
             tokenType = "Bearer",
         )
     }
 
+    suspend fun introspectInternal(token: String): InternalIntrospectResponse {
+        val oauthToken = findActiveAccessToken(token) ?: return InternalIntrospectResponse(active = false)
+        val authResult = authTokenClient.issueToken(oauthToken.userPublicId)
+
+        return InternalIntrospectResponse(
+            active = true,
+            userPublicId = oauthToken.userPublicId.toString(),
+            clientId = oauthToken.clientId,
+            scopes = oauthToken.scopes.split(" ").filter { it.isNotBlank() },
+            innerToken = authResult.accessToken,
+            expiresAt = oauthToken.accessExpiresAt.toEpochSecond(),
+        )
+    }
+
+    private suspend fun findActiveAccessToken(token: String): OauthToken? {
+        val oauthToken = tokenService.findByAccessToken(token) ?: return null
+        if (oauthToken.revoked) return null
+        if (oauthToken.accessExpiresAt.isBefore(LocalDateTime.now())) return null
+        return oauthToken
+    }
+
     private suspend fun issueTokenPair(userPublicId: UUID, clientId: String, scopes: String): TokenResponse {
-        val authResult = authTokenClient.issueToken(userPublicId)
-        val accessToken = jwtProvider.createAccessToken(userPublicId, clientId, scopes, authResult.roles.map { it.value }, authResult.accessToken)
+        val accessToken = jwtProvider.createAccessToken()
         val refreshToken = jwtProvider.createRefreshToken()
         val now = LocalDateTime.now()
 
@@ -125,6 +143,8 @@ class OauthTokenUseCase(
             scope = scopes,
         )
     }
+
+    private fun LocalDateTime.toEpochSecond(): Long = atZone(ZoneId.systemDefault()).toEpochSecond()
 
     private fun verifyCodeChallenge(codeChallenge: String, codeVerifier: String) {
         val digest = MessageDigest.getInstance("SHA-256")
