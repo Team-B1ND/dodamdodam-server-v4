@@ -10,11 +10,20 @@ import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import jakarta.persistence.UniqueConstraint
 
 @Entity
-@Table(name = "project_rooms")
+@Table(
+    name = "project_rooms",
+    uniqueConstraints = [
+        UniqueConstraint(
+            name = "uk_project_rooms_type_name",
+            columnNames = ["type", "name"]
+        )
+    ]
+)
 class RoomEntity(
-    @Column(length = 100, nullable = false, unique = true)
+    @Column(length = 100, nullable = false)
     var name: String,
 
     @Column(nullable = false)
