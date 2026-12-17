@@ -7,6 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository
 interface RoomRepository : JpaRepository<RoomEntity, Long> {
     fun existsByName(name: String): Boolean
     fun findAllByType(type: NightStudyType): List<RoomEntity>
-    fun findAllByTypeOrderByGradeAscRoomAscIdAsc(type: NightStudyType): List<RoomEntity>
+    fun findAllByTypeOrderByGradeAscClassNoAscIdAsc(type: NightStudyType): List<RoomEntity>
     fun findByIdAndType(id: Long, type: NightStudyType): RoomEntity?
 }

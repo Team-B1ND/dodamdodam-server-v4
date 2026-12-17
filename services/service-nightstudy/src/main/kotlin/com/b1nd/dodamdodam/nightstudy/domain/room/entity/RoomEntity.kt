@@ -27,8 +27,8 @@ class RoomEntity(
     @Column
     var grade: Int? = null,
 
-    @Column
-    var room: Int? = null
+    @Column(name = "class_no")
+    var classNo: Int? = null
 ) : BaseTimeEntity() {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -37,13 +37,19 @@ class RoomEntity(
     val apiRoomId: String
         get() = when(type) {
             NightStudyType.PROJECT -> "PROJECT_${requireNotNull(id)}"
-            NightStudyType.PERSONAL ->
-                if (room != null) "CLASS_${requireNotNull(grade)}_${room}"
-                else "GRADE_${requireNotNull(grade)}"
+            NightStudyType.PERSONAL -> {
+                val grade = requireNotNull(grade)
+                val classNo = requireNotNull(classNo)
+                if (classNo == GRADE_COMMON_CLASS_NO) "GRADE_$grade" else "CLASS_${grade}_$classNo"
+            }
         }
 
     fun update(name: String, floor: Int) {
         this.name = name
         this.floor = floor
+    }
+
+    companion object {
+        const val GRADE_COMMON_CLASS_NO = 0
     }
 }

@@ -40,7 +40,7 @@ class RoomService(
     }
 
     fun loadPersonalMappings(): PersonalRoomMappings =
-        PersonalRoomMappings(roomRepository.findAllByTypeOrderByGradeAscRoomAscIdAsc(NightStudyType.PERSONAL))
+        PersonalRoomMappings(roomRepository.findAllByTypeOrderByGradeAscClassNoAscIdAsc(NightStudyType.PERSONAL))
 
     private fun checkNameExists(name: String) {
         if (roomRepository.existsByName(name)) throw ProjectRoomAlreadyExistsException()
@@ -51,6 +51,6 @@ class PersonalRoomMappings(
     val rooms: List<RoomEntity>
 ) {
     fun resolve(grade: Int, room: Int): RoomEntity? =
-        rooms.firstOrNull() { it.grade == grade && it.room == room }
-            ?: rooms.firstOrNull { it.grade == grade && it.room == null }
+        rooms.firstOrNull { it.grade == grade && it.classNo == room }
+            ?: rooms.firstOrNull { it.grade == grade && it.classNo == RoomEntity.GRADE_COMMON_CLASS_NO }
 }
