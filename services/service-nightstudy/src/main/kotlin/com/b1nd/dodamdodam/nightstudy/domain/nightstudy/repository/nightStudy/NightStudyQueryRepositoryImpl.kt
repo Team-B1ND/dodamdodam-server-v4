@@ -125,18 +125,20 @@ class NightStudyQueryRepositoryImpl(
             .fetchFirst() != null
     }
 
-    override fun existsByUserIdAndPeriodOverlap(
-        userId: UUID,
+    override fun existsByUserIdsAndPeriodOverlap(
+        userIds: Collection<UUID>,
         period: Int,
         type: NightStudyType,
         startAt: LocalDate,
         endAt: LocalDate
     ): Boolean {
+        if (userIds.isEmpty()) return false
+
         return queryFactory.selectOne()
             .from(nightStudyMemberEntity)
             .join(nightStudyMemberEntity.nightStudy, nightStudyEntity)
             .where(
-                nightStudyMemberEntity.userId.eq(userId),
+                nightStudyMemberEntity.userId.`in`(userIds),
                 nightStudyEntity.period.eq(period),
                 nightStudyEntity.type.eq(type),
                 nightStudyEntity.startAt.loe(endAt),
