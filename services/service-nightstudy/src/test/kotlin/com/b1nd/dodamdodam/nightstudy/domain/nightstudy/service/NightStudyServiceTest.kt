@@ -1,6 +1,7 @@
 package com.b1nd.dodamdodam.nightstudy.domain.nightstudy.service
 
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.entity.NightStudyEntity
+import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.entity.NightStudyMemberEntity
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyStatusType
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyType
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.exception.NightStudyBannedException
@@ -13,6 +14,7 @@ import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.repository.nightStudyMem
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.mockito.ArgumentCaptor
 import org.mockito.Mockito.`when`
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
@@ -67,8 +69,8 @@ class NightStudyServiceTest {
         val userId = UUID.randomUUID()
         val personal = nightStudy(NightStudyType.PERSONAL)
         `when`(
-            nightStudyQueryRepository.existsByUserIdAndPeriodOverlap(
-                userId,
+            nightStudyQueryRepository.existsByUserIdsAndPeriodOverlap(
+                listOf(userId),
                 personal.period,
                 NightStudyType.PERSONAL,
                 personal.startAt,
@@ -89,8 +91,8 @@ class NightStudyServiceTest {
         val memberId = UUID.randomUUID()
         val project = nightStudy(NightStudyType.PROJECT)
         `when`(
-            nightStudyQueryRepository.existsByUserIdAndPeriodOverlap(
-                leaderId,
+            nightStudyQueryRepository.existsByUserIdsAndPeriodOverlap(
+                listOf(leaderId, memberId),
                 project.period,
                 NightStudyType.PROJECT,
                 project.startAt,
@@ -111,8 +113,8 @@ class NightStudyServiceTest {
         val memberId = UUID.randomUUID()
         val project = nightStudy(NightStudyType.PROJECT)
         `when`(
-            nightStudyQueryRepository.existsByUserIdAndPeriodOverlap(
-                memberId,
+            nightStudyQueryRepository.existsByUserIdsAndPeriodOverlap(
+                listOf(leaderId, memberId),
                 project.period,
                 NightStudyType.PROJECT,
                 project.startAt,
@@ -136,8 +138,8 @@ class NightStudyServiceTest {
         service.save(personal, userId, null)
 
         verify(nightStudyRepository).save(personal)
-        verify(nightStudyQueryRepository).existsByUserIdAndPeriodOverlap(
-            userId,
+        verify(nightStudyQueryRepository).existsByUserIdsAndPeriodOverlap(
+            listOf(userId),
             personal.period,
             NightStudyType.PERSONAL,
             personal.startAt,
@@ -149,7 +151,7 @@ class NightStudyServiceTest {
     fun `신청자가 신청 시작일에 정지 중이면 신청할 수 없다`() {
         val userId = UUID.randomUUID()
         val personal = nightStudy(NightStudyType.PERSONAL)
-        `when`(bannedRepository.existsByUserIdAndEndAtGreaterThanEqual(userId, personal.startAt)).thenReturn(true)
+        `when`(bannedRepository.existsByUserIdInAndEndAtGreaterThanEqual(listOf(userId), personal.startAt)).thenReturn(true)
 
         assertThrows(NightStudyBannedException::class.java) {
             service.save(personal, userId, null)
@@ -162,8 +164,8 @@ class NightStudyServiceTest {
     fun `정지 여부는 신청 종료일이 아니라 시작일 기준으로 판단한다`() {
         val userId = UUID.randomUUID()
         val personal = nightStudy(NightStudyType.PERSONAL)
-        `when`(bannedRepository.existsByUserIdAndEndAtGreaterThanEqual(userId, personal.endAt)).thenReturn(true)
-        `when`(bannedRepository.existsByUserIdAndEndAtGreaterThanEqual(userId, personal.startAt)).thenReturn(false)
+        `when`(bannedRepository.existsByUserIdInAndEndAtGreaterThanEqual(listOf(userId), personal.endAt)).thenReturn(true)
+        `when`(bannedRepository.existsByUserIdInAndEndAtGreaterThanEqual(listOf(userId), personal.startAt)).thenReturn(false)
         `when`(nightStudyRepository.save(personal)).thenReturn(personal)
 
         service.save(personal, userId, null)
@@ -176,14 +178,74 @@ class NightStudyServiceTest {
         val leaderId = UUID.randomUUID()
         val memberId = UUID.randomUUID()
         val project = nightStudy(NightStudyType.PROJECT)
-        `when`(bannedRepository.existsByUserIdAndEndAtGreaterThanEqual(leaderId, project.startAt)).thenReturn(false)
-        `when`(bannedRepository.existsByUserIdAndEndAtGreaterThanEqual(memberId, project.startAt)).thenReturn(true)
+        `when`(bannedRepository.existsByUserIdInAndEndAtGreaterThanEqual(listOf(leaderId, memberId), project.startAt)).thenReturn(true)
 
         assertThrows(NightStudyBannedException::class.java) {
             service.save(project, leaderId, listOf(memberId))
         }
 
         verify(nightStudyRepository, never()).save(org.mockito.ArgumentMatchers.any())
+    }
+
+    @Test
+    fun `정지와 겹침이 함께 있으면 정지 예외가 먼저 발생한다`() {
+        val leaderId = UUID.randomUUID()
+        val memberId = UUID.randomUUID()
+        val project = nightStudy(NightStudyType.PROJECT)
+        val userIds = listOf(leaderId, memberId)
+        `when`(bannedRepository.existsByUserIdInAndEndAtGreaterThanEqual(userIds, project.startAt)).thenReturn(true)
+        `when`(
+            nightStudyQueryRepository.existsByUserIdsAndPeriodOverlap(
+                userIds,
+                project.period,
+                NightStudyType.PROJECT,
+                project.startAt,
+                project.endAt,
+            )
+        ).thenReturn(true)
+
+        assertThrows(NightStudyBannedException::class.java) {
+            service.save(project, leaderId, listOf(memberId))
+        }
+
+        verify(nightStudyRepository, never()).save(org.mockito.ArgumentMatchers.any())
+    }
+
+    @Test
+    fun `프로젝트 신청 시 정지와 겹침 검사는 인원 수와 관계없이 한 번씩만 실행한다`() {
+        val leaderId = UUID.randomUUID()
+        val members = listOf(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID())
+        val project = nightStudy(NightStudyType.PROJECT)
+        val userIds = listOf(leaderId) + members
+        `when`(nightStudyRepository.save(project)).thenReturn(project)
+
+        service.save(project, leaderId, members)
+
+        verify(bannedRepository).existsByUserIdInAndEndAtGreaterThanEqual(userIds, project.startAt)
+        verify(nightStudyQueryRepository).existsByUserIdsAndPeriodOverlap(
+            userIds,
+            project.period,
+            NightStudyType.PROJECT,
+            project.startAt,
+            project.endAt,
+        )
+    }
+
+    @Test
+    fun `멤버 목록에 리더나 같은 멤버가 중복되면 한 번만 저장하고 리더는 한 명이다`() {
+        val leaderId = UUID.randomUUID()
+        val memberId = UUID.randomUUID()
+        val project = nightStudy(NightStudyType.PROJECT)
+        `when`(nightStudyRepository.save(project)).thenReturn(project)
+        @Suppress("UNCHECKED_CAST")
+        val captor = ArgumentCaptor.forClass(Iterable::class.java) as ArgumentCaptor<Iterable<NightStudyMemberEntity>>
+
+        service.save(project, leaderId, listOf(leaderId, memberId, memberId))
+
+        verify(nightStudyMemberRepository).saveAll(captor.capture())
+        val saved = captor.value.toList()
+        assertEquals(listOf(leaderId, memberId), saved.map { it.userId })
+        assertEquals(listOf(true, false), saved.map { it.isLeader })
     }
 
     @Test
