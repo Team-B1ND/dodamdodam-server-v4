@@ -34,24 +34,11 @@ class NightStudyService(
     private val bannedRepository: NightStudyBannedRepository
 ) {
     fun save(nightStudy: NightStudyEntity, userId: UUID, members: List<UUID>?) {
-        if (isBanned(userId, nightStudy.startAt)) throw NightStudyBannedException()
-        if (hasPeriodOverlap(userId, nightStudy.period, nightStudy.type, nightStudy.startAt, nightStudy.endAt)) {
-            throw PeriodOverlappedException()
-        }
-
-        members?.forEach { member ->
-            if (isBanned(member, nightStudy.startAt)) throw NightStudyBannedException()
-            if (hasPeriodOverlap(member, nightStudy.period, nightStudy.type, nightStudy.startAt, nightStudy.endAt)) {
-                throw PeriodOverlappedException()
-            }
-        }
-
-        val savedNightStudy = nightStudyRepository.save(nightStudy)
-
-        nightStudyMemberRepository.save(NightStudyMemberEntity(savedNightStudy, userId, true))
-        members?.forEach { memberId ->
-            nightStudyMemberRepository.save(NightStudyMemberEntity(savedNightStudy, memberId))
-        }
+        val userIds = (listOf(userId) + members.orEmpty()).distinct()
+        if (hasBannedUser(userIds, nightStudy.startAt)) throw NightStudyBannedException()
+        if (hasPeriodOverlap(userIds, nightStudy)) throw PeriodOverlappedException()
+        val saved = nightStudyRepository.save(nightStudy)
+        nightStudyMemberRepository.saveAll(userIds.map { NightStudyMemberEntity(saved, it, isLeader = it == userId) })
     }
 
     fun getAllByUserIdAndType(userId: UUID, type: NightStudyType, pageable: Pageable): Page<NightStudyEntity> {
@@ -163,21 +150,19 @@ class NightStudyService(
         )
     }
 
-    private fun isBanned(userId: UUID, startAt: LocalDate): Boolean {
-        return bannedRepository.existsByUserIdAndEndAtGreaterThanEqual(userId, startAt)
-    }
+    private fun hasBannedUser(userIds: Collection<UUID>, startAt: LocalDate): Boolean =
+        bannedRepository.existsByUserIdInAndEndAtGreaterThanEqual(userIds, startAt)
 
     private fun isMine(userId: UUID, nightStudy: NightStudyEntity): Boolean {
         return nightStudyMemberRepository.existsByNightStudyAndUserId(nightStudy, userId)
     }
 
-    private fun hasPeriodOverlap(
-        userId: UUID,
-        period: Int,
-        type: NightStudyType,
-        startAt: LocalDate,
-        endAt: LocalDate
-    ): Boolean {
-        return nightStudyQueryRepository.existsByUserIdAndPeriodOverlap(userId, period, type, startAt, endAt)
-    }
+    private fun hasPeriodOverlap(userIds: Collection<UUID>, nightStudy: NightStudyEntity): Boolean =
+        nightStudyQueryRepository.existsByUserIdsAndPeriodOverlap(
+            userIds = userIds,
+            period = nightStudy.period,
+            type = nightStudy.type,
+            startAt = nightStudy.startAt,
+            endAt = nightStudy.endAt
+        )
 }
