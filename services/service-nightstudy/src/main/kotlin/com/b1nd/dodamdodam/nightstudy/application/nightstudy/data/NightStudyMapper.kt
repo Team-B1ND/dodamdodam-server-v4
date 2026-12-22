@@ -10,7 +10,7 @@ import com.b1nd.dodamdodam.nightstudy.application.nightstudy.data.response.Proje
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.command.NightStudyWithMembersCommand
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.entity.NightStudyEntity
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyType
-import com.b1nd.dodamdodam.nightstudy.domain.room.entity.ProjectRoomEntity
+import com.b1nd.dodamdodam.nightstudy.domain.room.entity.RoomEntity
 import java.util.UUID
 
 fun PersonalNightStudyApplyRequest.toEntity() = NightStudyEntity(
@@ -23,7 +23,7 @@ fun PersonalNightStudyApplyRequest.toEntity() = NightStudyEntity(
     needPhoneReason = needPhoneReason,
 )
 
-fun ProjectNightStudyApplyRequest.toEntity(wishRoom: ProjectRoomEntity?) = NightStudyEntity(
+fun ProjectNightStudyApplyRequest.toEntity(wishRoom: RoomEntity?) = NightStudyEntity(
     name = name,
     description = description,
     period = period,

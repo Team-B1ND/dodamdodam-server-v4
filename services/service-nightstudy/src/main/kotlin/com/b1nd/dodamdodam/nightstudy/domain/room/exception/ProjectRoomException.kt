@@ -4,3 +4,7 @@ import com.b1nd.dodamdodam.core.common.exception.BasicException
 
 class ProjectRoomNotFoundException : BasicException(ProjectRoomExceptionCode.PROJECT_ROOM_NOT_FOUND)
 class ProjectRoomAlreadyExistsException : BasicException(ProjectRoomExceptionCode.PROJECT_ROOM_ALREADY_EXISTS)
+class PersonalRoomClassRequiredException : BasicException(ProjectRoomExceptionCode.PERSONAL_ROOM_CLASS_REQUIRED)
+class InvalidPersonalRoomClassException : BasicException(ProjectRoomExceptionCode.INVALID_PERSONAL_ROOM_CLASS)
+class InvalidPersonalRoomFloorException : BasicException(ProjectRoomExceptionCode.INVALID_PERSONAL_ROOM_FLOOR)
+class PersonalRoomAlreadyExistsException : BasicException(ProjectRoomExceptionCode.PERSONAL_ROOM_ALREADY_EXISTS)

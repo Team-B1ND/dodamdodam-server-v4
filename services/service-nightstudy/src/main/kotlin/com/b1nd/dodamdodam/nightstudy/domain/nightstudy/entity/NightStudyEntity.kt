@@ -4,7 +4,7 @@ import com.b1nd.dodamdodam.core.common.uuid.UuidV7
 import com.b1nd.dodamdodam.core.jpa.entity.BaseTimeEntity
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyStatusType
 import com.b1nd.dodamdodam.nightstudy.domain.nightstudy.enumeration.NightStudyType
-import com.b1nd.dodamdodam.nightstudy.domain.room.entity.ProjectRoomEntity
+import com.b1nd.dodamdodam.nightstudy.domain.room.entity.RoomEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -51,12 +51,12 @@ class NightStudyEntity (
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_wish_room_id")
-    var wishRoom: ProjectRoomEntity? = null,
+    var wishRoom: RoomEntity? = null,
 ): BaseTimeEntity() {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_room_id")
-    var room: ProjectRoomEntity? = null
+    var room: RoomEntity? = null
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long? = null
@@ -84,7 +84,7 @@ class NightStudyEntity (
         this.rejectionReason = null
     }
 
-    fun assignRoom(room: ProjectRoomEntity) {
+    fun assignRoom(room: RoomEntity) {
         this.room = room
     }
 
